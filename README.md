@@ -75,10 +75,6 @@ Then open **<http://localhost:4175>** (or set `PORT=xxxx` to use another port).
 - `backend/` — local backend: config, all 16 server-function handlers, captured responses, admin API and JSON data store
 - `server.js` — static server + backend routing (proxy mode available via `PROXY_SERVERFN=1`)
 
-Zips:
-- `Kp-Books-frontend.zip` — frontend only (`site/`), compressed WebP images
-- `Kp-Books-full.zip` — frontend + backend (`site/`, `backend/`, `server.js`, this README)
-
 > The 16 server functions now run locally, so no proxy is needed. Internet access is
 > only needed for the external Convex connection at `sleek-bat-361.convex.cloud`.
 > Everything visual (fonts, CSS, images, JS) is local.
