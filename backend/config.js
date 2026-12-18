@@ -14,5 +14,5 @@ module.exports = {
   upstream: "https://kipanya-digital-books-552698.onhercules.app",
 
   // Frontend build output served by this server.
-  siteDir: require("path").join(__dirname, "..", "site"),
+  siteDir: require("path").join(__dirname, "..", "frontend", "dist"),
 };

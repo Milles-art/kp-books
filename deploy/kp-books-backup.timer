@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Kp Books encrypted backup and recovery test
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15m
+Unit=kp-books-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Kp Books encrypted backup and recovery test
+
+[Service]
+Type=oneshot
+User=kpbooks
+Group=kpbooks
+UMask=0077
+WorkingDirectory=/opt/kp-books
+EnvironmentFile=/etc/kp-books/service.env
+ExecStart=/usr/bin/env node /opt/kp-books/backend/backup-check.js
+NoNewPrivileges=true
+PrivateTmp=true

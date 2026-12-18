@@ -1,0 +1,18 @@
+{
+  "books": [],
+  "authors": [],
+  "orders": [],
+  "users": [],
+  "settings": {
+    "siteName": "Kp Books",
+    "tagline": "",
+    "contactEmail": "",
+    "contactPhone": "",
+    "location": "",
+    "currency": "TZS",
+    "minPaymentTzs": 1000,
+    "paymentsEnabled": false,
+    "paymentInstructions": ""
+  },
+  "activity": []
+}

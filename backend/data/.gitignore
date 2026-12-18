@@ -1,0 +1,12 @@
+/media/
+/admin.json
+/catalog.sqlite*
+/.admin-*.tmp
+/sessions.json
+/.sessions-*.tmp
+/.kp-books.lock
+/audit.jsonl
+/auth-outbox/
+/keys/
+/watermark.key
+/mail-outbox/
