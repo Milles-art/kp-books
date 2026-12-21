@@ -8,10 +8,7 @@ export default function Logo({ className }: { className?: string }) {
       aria-label="KP Books home"
       className={cn("flex cursor-pointer items-center gap-2", className)}
     >
-      <img src="/logo-mark.png" alt="" className="h-9 w-auto" />
-      <span className="font-display text-xl leading-none tracking-wide uppercase">
-        KP Books
-      </span>
+      <img src="/logo.png" alt="KP Books" className="h-11 w-auto" />
     </Link>
   );
 }
