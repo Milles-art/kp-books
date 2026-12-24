@@ -1,5 +1,5 @@
 const { load, loadReadOnly, save } = require("./store");
-const { account, adminLogin, readerLogin, readerRegister, readerVerify, readerResend, readerRecover, readerReset,
+const { account, adminLogin, adminLoginFromControl, readerLogin, readerRegister, readerVerify, readerResend, readerRecover, readerReset,
   adminStepUp, requireAdminPermission, prepareReaderPassword, logout } = require("./accounts");
 const { runAdmin } = require("./admin-api");
 const media = require("./media");
@@ -29,8 +29,7 @@ function authorizeAdmin(req, user, operation) {
   const permission = { overview: "overview", books: "catalog", authors: "catalog", media: "catalog",
     readers: "readers", settings: "settings", orders: "finance" }[area];
   check(permission, 404, "Unknown admin endpoint.");
-  const stepUp = req.method === "POST" && !["admin/media", "admin/books/pages/add"].includes(operation);
-  requireAdminPermission(req, user, permission, { stepUp });
+  requireAdminPermission(req, user, permission);
 }
 
 function publicSettings(settings) {
@@ -201,6 +200,19 @@ async function handle(req, res, url) {
     const path = url.pathname.slice(PREFIX.length);
     const { method } = req;
     check(method === "GET" || method === "POST", 405, "Method not allowed.");
+    if (path === "session/control" && method === "POST") {
+      const { publicHosting } = require("./security");
+      const directory = process.env.KP_LOCAL_SSO_DIR;
+      check(!publicHosting && directory, 404, "Unknown endpoint.");
+      const { ORIGIN, redeem } = require("../../KP Control/local-sso/redeem.cjs");
+      check(req.headers.host === "localhost:4175" && req.headers.origin === ORIGIN, 403, "Cross-origin request rejected.");
+      check(req.headers["content-type"]?.split(";")[0] === "application/x-www-form-urlencoded", 415, "Expected a form post.");
+      const body = new URLSearchParams((await readBytes(req, 512)).toString("utf8"));
+      const grant = redeem(directory, "kp-books", body.get("code"));
+      check(grant, 403, "Open this panel again from KP Control.");
+      adminLoginFromControl(req, res, grant);
+      return res.writeHead(303, { Location: grant.returnTo, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).end();
+    }
     if (method === "POST") checkOrigin(req);
     if (path === "admin/media" && method === "POST") {
       const user = account(req, loadReadOnly());

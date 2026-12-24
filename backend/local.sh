@@ -22,6 +22,10 @@ if [ ! -f "$KP_BOOKS_DATA_DIR/admin.json" ]; then
 fi
 
 cd "$(dirname "$0")/.."
+local_sso_dir="$(dirname "$PWD")/KP Control/data/local-sso"
+if [ -f "$local_sso_dir/owners.json" ]; then
+  export KP_LOCAL_SSO_DIR="${KP_LOCAL_SSO_DIR:-$local_sso_dir}"
+fi
 exec 9<>"$KP_BOOKS_DATA_DIR/.kp-books.lock"
 flock --exclusive --nonblock --conflict-exit-code 75 9
 exec node server.js

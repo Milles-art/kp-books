@@ -21,6 +21,10 @@ function sessionToken(req) {
   return typeof value === "string" && HEX_TOKEN.test(value) ? value : null;
 }
 
+function hasAdminSession(req) {
+  return sessions.sessionFor(sessionToken(req))?.role === "admin";
+}
+
 function readerActive(user) { return user?.status === "active"; }
 function revision(user) { return user.authRevision ?? null; }
 
@@ -39,10 +43,9 @@ function account(req, store) {
     : null;
 }
 
-function requireAdminPermission(req, user, permission, { stepUp = false } = {}) {
+function requireAdminPermission(req, user, permission) {
   check(user?.role === "admin", 403, "Administrator access is required.");
   check(permission === "overview" ? user.permissions.length > 0 : user.permissions.includes(permission), 403, "You do not have permission for this operation.");
-  if (stepUp) check(user.stepUpUntil > Date.now(), 428, "Confirm your administrator password and authenticator code to continue.");
 }
 
 function setCookie(req, res, value, seconds) {
@@ -80,6 +83,15 @@ async function adminLogin(req, res, store, fields) {
   log(latest, "auth.admin.login", "Administrator authenticated", admin.username);
   save(latest);
   return reply;
+}
+
+function adminLoginFromControl(req, res, grant) {
+  check(!publicHosting, 404, "Unknown endpoint.");
+  const admin = adminById(grant.account);
+  check(admin, 403, "The linked local account is not an administrator.");
+  const session = sessions.openFromControl(sessionToken(req), admin, grant.generation);
+  setCookie(req, res, session.token, session.expiresIn);
+  auditEvent(admin.id, "auth.admin.control", "Administrator authenticated through local KP Control");
 }
 
 async function adminStepUp(req, res, store, fields, user) {
@@ -279,4 +291,4 @@ async function readerLogin(req, res, store, fields) {
   auditEvent(reader.id, "auth.reader.login", "Reader authenticated");
   return openSession(req, res, reader.id, "reader", { revision: revision(reader) });
 }
-module.exports = { account, logout, adminLogin, adminStepUp, requireAdminPermission, prepareReaderPassword, createReader, editReader, readerRegister, readerLogin, readerVerify, readerResend, readerRecover, readerReset };
+module.exports = { account, hasAdminSession, logout, adminLogin, adminLoginFromControl, adminStepUp, requireAdminPermission, prepareReaderPassword, createReader, editReader, readerRegister, readerLogin, readerVerify, readerResend, readerRecover, readerReset };

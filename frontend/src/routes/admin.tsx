@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
-import { BookIcon, LayoutDashboardIcon, ReceiptIcon, SettingsIcon, ShieldAlertIcon, UserRoundIcon, UsersIcon } from "lucide-react";
+import { ArrowLeftIcon, BookIcon, LayoutDashboardIcon, ReceiptIcon, SettingsIcon, ShieldAlertIcon, UserRoundIcon, UsersIcon } from "lucide-react";
 import Logo from "@/components/logo.tsx";
 import ThemeToggle from "@/components/theme-toggle.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -29,9 +29,15 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 function AdminShell({ permissions }: { permissions: readonly string[] }) {
+  const showControlLink = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   return (
     <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 md:grid-cols-[220px_1fr]">
       <nav className="flex gap-1 overflow-x-auto md:flex-col">
+        {showControlLink && (
+          <a href="http://127.0.0.1:5174/dashboard" className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:bg-secondary hover:text-foreground">
+            <ArrowLeftIcon className="size-4" aria-hidden="true" /> Back to KP Control
+          </a>
+        )}
         {NAV.filter((entry) => entry.permission === "overview" || permissions.includes(entry.permission)).map(({ to, label, icon: Icon, exact }) => (
           <Link
             key={to}
@@ -75,7 +81,7 @@ function AdminLayout() {
           <ShieldAlertIcon className="size-12 text-primary" />
           <h1 className="font-display text-5xl uppercase">Admin sign in</h1>
           <p className="text-muted-foreground">Sign in to manage books and authors.</p>
-          <Button variant="pill" size="xl" nativeButton={false} render={<Link to="/auth/sign-in" search={{ admin: true, returnTo: "/admin" }} />}>
+          <Button variant="pill" size="xl" nativeButton={false} render={<a href={`/auth/sign-in?${new URLSearchParams({ admin: "true", returnTo: location.pathname + location.search })}`} />}>
             Admin sign in
           </Button>
         </Centered>

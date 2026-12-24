@@ -81,6 +81,25 @@ const server = http.createServer({ requestTimeout: 120_000, headersTimeout: 15_0
     return;
   }
 
+  if (!publicHosting && process.env.KP_LOCAL_SSO_DIR) {
+    const adminPage = /^\/admin(?:\/|$)/.test(urlPath);
+    const requestedPage = url.searchParams.get("returnTo");
+    const adminSignIn = urlPath === "/auth/sign-in"
+      && (url.searchParams.get("admin") === "true" || /^\/admin(?:\/|$)/.test(requestedPage ?? ""))
+      && url.searchParams.get("standalone") !== "1";
+    if (adminPage || adminSignIn) {
+      const { hasAdminSession } = require("./backend/accounts");
+      const { ORIGIN, localAdminReturn } = require("../KP Control/local-sso/redeem.cjs");
+      const isAdmin = hasAdminSession(req);
+      if (!isAdmin || adminSignIn) {
+        const returnTo = localAdminReturn(adminSignIn ? requestedPage : urlPath + url.search);
+        const location = isAdmin ? returnTo
+          : ORIGIN + "/auth/open-admin/kp-books?" + new URLSearchParams({ returnTo });
+        return res.writeHead(303, { Location: location, "Cache-Control": "no-store" }).end();
+      }
+    }
+  }
+
   let decoded;
   try {
     decoded = decodeURIComponent(urlPath);

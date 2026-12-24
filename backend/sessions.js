@@ -2,7 +2,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { dataDir, writeJsonAtomic } = require("./store");
-const { publicOrigin } = require("./security");
+const { publicHosting, publicOrigin } = require("./security");
 const { adminById, fingerprint } = require("./admin-config");
 
 const DAY = 86_400_000;
@@ -57,7 +57,11 @@ function sessionBinding(token) {
 
 function validAdmin(session, now) {
   const admin = adminById(session.userId);
-  return Boolean(admin && session.fingerprint === fingerprint(admin) && now - session.lastSeen < ADMIN_IDLE);
+  if (!admin || session.fingerprint !== fingerprint(admin) || now - session.lastSeen >= ADMIN_IDLE) return false;
+  const directory = !publicHosting && process.env.KP_LOCAL_SSO_DIR;
+  if (!directory) return session.controlGeneration == null || session.controlGeneration === "standalone";
+  const { ownerSessionAllows } = require("../../KP Control/local-sso/redeem.cjs");
+  return ownerSessionAllows(directory, "kp-books", session.userId, session.controlGeneration);
 }
 
 function lookup(token, touch = false) {
@@ -89,6 +93,14 @@ function acceptedCounter(admin, counter) {
 }
 
 function open(oldToken, userId, role, { revision = null, admin, counter } = {}) {
+  return startSession(oldToken, userId, role, { revision, admin, counter, controlGeneration: "standalone" });
+}
+
+function openFromControl(oldToken, admin, controlGeneration) {
+  return startSession(oldToken, admin.id, "admin", { admin, controlGeneration });
+}
+
+function startSession(oldToken, userId, role, { revision, admin, counter, controlGeneration }) {
   const now = Date.now();
   const next = new Map([...sessions].filter(([, session]) => session.expires > now && (session.role !== "admin" || validAdmin(session, now))));
   for (const hash of tokenHashes(oldToken)) next.delete(hash);
@@ -96,9 +108,10 @@ function open(oldToken, userId, role, { revision = null, admin, counter } = {}) 
   const hash = tokenHashes(token)[role === "admin" ? 1 : 0];
   let counters = adminCounters;
   if (role === "admin") {
-    counters = admin && acceptedCounter(admin, counter);
+    const standalone = controlGeneration === "standalone";
+    if (standalone) counters = admin && acceptedCounter(admin, counter);
     if (!counters) return null;
-    next.set(hash, { userId, role, expires: now + ADMIN_ABSOLUTE, lastSeen: now, stepUpAt: now, fingerprint: fingerprint(admin) });
+    next.set(hash, { userId, role, expires: now + ADMIN_ABSOLUTE, lastSeen: now, stepUpAt: standalone ? now : 0, fingerprint: fingerprint(admin), controlGeneration });
   } else {
     next.set(hash, { userId, role, expires: now + DAY, revision });
   }
@@ -128,4 +141,4 @@ function revokeReader(userId) {
   if (next.size !== sessions.size) commit(next);
 }
 
-module.exports = { STEP_UP, sessionFor, sessionBinding, open, stepUp, revoke, revokeReader };
+module.exports = { STEP_UP, sessionFor, sessionBinding, open, openFromControl, stepUp, revoke, revokeReader };
